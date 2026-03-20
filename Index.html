@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#FF6B6B" />
+  <title>My Super Day! 🚀</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- React + Babel via CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #FFF9F0;
+      font-family: 'Nunito', sans-serif;
+      min-height: 100%;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    #root { min-height: 100vh; }
+
+    @keyframes confettiFall {
+      0%   { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(100px) rotate(720deg); opacity: 0; }
+    }
+    @keyframes emojiPop {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.45) rotate(-12deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    @keyframes modalPop {
+      0%   { transform: scale(0.4) rotate(-8deg); opacity: 0; }
+      70%  { transform: scale(1.05) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1)   rotate(0deg);  opacity: 1; }
+    }
+    @keyframes barShine {
+      0%   { background-position: -200% center; }
+      100% { background-position:  200% center; }
+    }
+    @keyframes float {
+      0%,100% { transform: translateY(0px);  }
+      50%      { transform: translateY(-7px); }
+    }
+    @keyframes slideIn {
+      from { transform: translateY(28px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    @keyframes starPop {
+      0%   { transform: scale(0) rotate(-30deg); }
+      70%  { transform: scale(1.3) rotate(5deg); }
+      100% { transform: scale(1)   rotate(0deg); }
+    }
+    @keyframes bgPulse {
+      0%,100% { opacity: 0.35; }
+      50%      { opacity: 0.55; }
+    }
+
+    .slide-in { animation: slideIn 0.45s cubic-bezier(0.34,1.36,0.64,1) both; }
+
+    button:active { opacity: 0.85; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #FFE8D0; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb { background: #FFB347; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ─── DATA ─────────────────────────────────────────────────────────────── */
+const TASKS = [
+  { id:1, time:"5:15 AM",  label:"Wake Up & Snack",      emoji:"🍎", color:"#FF6B6B", bg:"#FFF0F0", glow:"#FF6B6B" },
+  { id:2, time:"6:00 AM",  label:"Swimming Practice",    emoji:"🏊‍♂️", color:"#4ECDC4", bg:"#F0FFFE", glow:"#4ECDC4" },
+  { id:3, time:"7:20 AM",  label:"School Time",          emoji:"🏫", color:"#FFB347", bg:"#FFFBF0", glow:"#FFB347" },
+  { id:4, time:"12:20 PM", label:"Lunch & Rest",         emoji:"🥪", color:"#A8E063", bg:"#F5FFF0", glow:"#A8E063" },
+  { id:5, time:"3:00 PM",  label:"Studies & Homework",   emoji:"📚", color:"#A78BFA", bg:"#F5F3FF", glow:"#A78BFA" },
+  { id:6, time:"4:15 PM",  label:"Music Practice",       emoji:"🎸", color:"#F472B6", bg:"#FFF0F8", glow:"#F472B6" },
+  { id:7, time:"5:00 PM",  label:"Playtime & Relax",     emoji:"🐕", color:"#38BDF8", bg:"#F0FBFF", glow:"#38BDF8" },
+  { id:8, time:"7:30 PM",  label:"Reading & Wind Down",  emoji:"📖", color:"#FB923C", bg:"#FFF8F0", glow:"#FB923C" },
+];
+
+const CONFETTI_COLORS = ["#FF6B6B","#4ECDC4","#FFB347","#A8E063","#A78BFA","#F472B6","#38BDF8","#FB923C","#FBBF24","#34D399"];
+
+/* ─── CONFETTI ──────────────────────────────────────────────────────────── */
+function Confetti({ active }) {
+  if (!active) return null;
+  const pieces = Array.from({ length: 22 });
+  return (
+    <div style={{ position:"absolute", inset:0, pointerEvents:"none", overflow:"hidden", borderRadius:26, zIndex:5 }}>
+      {pieces.map((_, i) => {
+        const size = 8 + Math.floor(Math.random() * 8);
+        const isCircle = i % 3 !== 0;
+        return (
+          <div key={i} style={{
+            position: "absolute",
+            left: `${5 + Math.random() * 90}%`,
+            top: "-12px",
+            width: size,
+            height: size,
+            borderRadius: isCircle ? "50%" : 3,
+            background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            animation: `confettiFall ${0.7 + Math.random() * 0.9}s ease-in forwards`,
+            animationDelay: `${Math.random() * 0.35}s`,
+          }} />
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── TASK CARD ─────────────────────────────────────────────────────────── */
+function TaskCard({ task, completed, onComplete, index }) {
+  const [burst, setBurst] = useState(false);
+  const [pressing, setPressing] = useState(false);
+
+  const handleTap = () => {
+    if (completed) return;
+    setBurst(true);
+    onComplete(task.id);
+    setTimeout(() => setBurst(false), 900);
+  };
+
+  return (
+    <div
+      className="slide-in"
+      style={{
+        animationDelay: `${index * 0.07}s`,
+        position: "relative",
+        background: completed
+          ? `linear-gradient(135deg, ${task.color} 0%, ${task.color}cc 100%)`
+          : task.bg,
+        borderRadius: 26,
+        padding: "16px 18px",
+        marginBottom: 14,
+        boxShadow: completed
+          ? `0 7px 0 ${task.glow}88, 0 4px 24px ${task.glow}44`
+          : `0 6px 0 ${task.glow}55, 0 2px 16px ${task.glow}1a`,
+        border: `3px solid ${completed ? task.color + "aa" : task.glow + "44"}`,
+        transition: "all 0.4s cubic-bezier(0.34,1.46,0.64,1)",
+        transform: completed ? "scale(0.975)" : "scale(1)",
+        overflow: "hidden",
+      }}
+    >
+      <Confetti active={burst} />
+
+      {/* Decorative bg circle */}
+      <div style={{
+        position: "absolute", right: -18, top: -18,
+        width: 90, height: 90, borderRadius: "50%",
+        background: completed ? "rgba(255,255,255,0.12)" : task.color + "18",
+        pointerEvents: "none",
+      }} />
+
+      {/* Time pill */}
+      <div style={{
+        display: "inline-flex", alignItems: "center", gap: 4,
+        background: completed ? "rgba(255,255,255,0.25)" : task.color + "20",
+        border: `2px solid ${completed ? "rgba(255,255,255,0.4)" : task.color + "88"}`,
+        borderRadius: 50,
+        padding: "3px 12px",
+        fontSize: 11.5,
+        fontWeight: 800,
+        color: completed ? "#fff" : task.color,
+        marginBottom: 11,
+        letterSpacing: 0.4,
+      }}>
+        ⏰ {task.time}
+      </div>
+
+      {/* Row */}
+      <div style={{ display:"flex", alignItems:"center", gap:13 }}>
+        {/* Emoji bubble */}
+        <div style={{
+          width: 62, height: 62,
+          borderRadius: 18,
+          background: completed ? "rgba(255,255,255,0.28)" : "#fff",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          fontSize: 32, flexShrink: 0,
+          boxShadow: completed ? "none" : `0 4px 0 ${task.glow}44`,
+          transition: "all 0.3s ease",
+          animation: burst ? "emojiPop 0.45s cubic-bezier(0.34,1.56,0.64,1)" : "none",
+        }}>
+          {completed ? "✅" : task.emoji}
+        </div>
+
+        {/* Label */}
+        <div style={{ flex: 1 }}>
+          <div style={{
+            fontSize: 17.5,
+            fontWeight: 900,
+            color: completed ? "#fff" : "#2a2a2a",
+            lineHeight: 1.25,
+          }}>
+            {task.label}
+          </div>
+          {completed && (
+            <div style={{
+              fontSize: 12.5,
+              color: "rgba(255,255,255,0.88)",
+              fontWeight: 700,
+              marginTop: 4,
+            }}>
+              ✨ Nailed it!
+            </div>
+          )}
+        </div>
+
+        {/* Action */}
+        {!completed ? (
+          <button
+            onPointerDown={() => setPressing(true)}
+            onPointerUp={() => { setPressing(false); handleTap(); }}
+            onPointerLeave={() => setPressing(false)}
+            style={{
+              background: task.color,
+              color: "#fff",
+              border: "none",
+              borderRadius: 16,
+              padding: "10px 14px",
+              fontSize: 12,
+              fontWeight: 900,
+              cursor: "pointer",
+              boxShadow: pressing
+                ? `0 2px 0 ${task.glow}99`
+                : `0 5px 0 ${task.glow}99`,
+              transform: pressing ? "translateY(3px)" : "translateY(0)",
+              transition: "transform 0.1s, box-shadow 0.1s",
+              flexShrink: 0,
+              lineHeight: 1.35,
+              textAlign: "center",
+              touchAction: "manipulation",
+            }}
+          >
+            TAP!<br/>👆 DONE
+          </button>
+        ) : (
+          <div style={{
+            width: 46, height: 46,
+            borderRadius: "50%",
+            background: "rgba(255,255,255,0.3)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 22, flexShrink: 0,
+            animation: "starPop 0.4s cubic-bezier(0.34,1.56,0.64,1)",
+          }}>
+            ⭐
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── BADGE MODAL ───────────────────────────────────────────────────────── */
+function BadgeModal({ onClose }) {
+  const [pressing, setPressing] = useState(false);
+  return (
+    <div style={{
+      position: "fixed", inset: 0, zIndex: 200,
+      background: "rgba(0,0,0,0.65)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      padding: 24,
+      backdropFilter: "blur(6px)",
+      WebkitBackdropFilter: "blur(6px)",
+    }}>
+      <div style={{
+        background: "linear-gradient(145deg, #FFE066 0%, #FFB347 45%, #FF6B6B 100%)",
+        borderRadius: 34,
+        padding: "38px 28px 30px",
+        maxWidth: 340, width: "100%",
+        textAlign: "center",
+        boxShadow: "0 24px 70px rgba(255,107,107,0.55), 0 0 0 4px #fff",
+        animation: "modalPop 0.55s cubic-bezier(0.34,1.4,0.64,1)",
+        position: "relative", overflow: "hidden",
+      }}>
+        {/* bg decoration */}
+        {[...Array(6)].map((_,i) => (
+          <div key={i} style={{
+            position:"absolute",
+            width: 60 + i*20, height: 60 + i*20,
+            borderRadius:"50%",
+            border: "3px solid rgba(255,255,255,0.15)",
+            top: "50%", left: "50%",
+            transform: "translate(-50%,-50%)",
+            pointerEvents: "none",
+          }} />
+        ))}
+
+        <div style={{ fontSize: 78, marginBottom: 6, animation:"float 2.5s ease-in-out infinite" }}>🏆</div>
+        <div style={{
+          fontSize: 30, fontWeight: 900, color: "#fff",
+          textShadow: "0 3px 0 rgba(0,0,0,0.15)",
+          lineHeight: 1.1, marginBottom: 6,
+        }}>
+          DAILY MASTER!
+        </div>
+        <div style={{ fontSize: 14, color: "rgba(255,255,255,0.92)", fontWeight: 700, marginBottom: 8 }}>
+          You crushed every single task today!
+        </div>
+        <div style={{ fontSize: 34, marginBottom: 20 }}>🌟 ⭐ 🌟</div>
+
+        {/* Badges */}
+        <div style={{ display:"flex", gap:8, justifyContent:"center", flexWrap:"wrap", marginBottom:24 }}>
+          {["🏅 Super Star","💪 Champion","🎯 Goal Getter","🔥 On Fire"].map(b => (
+            <div key={b} style={{
+              background: "rgba(255,255,255,0.28)",
+              borderRadius: 50,
+              padding: "6px 13px",
+              fontSize: 12.5,
+              fontWeight: 800,
+              color: "#fff",
+              border: "2px solid rgba(255,255,255,0.45)",
+            }}>{b}</div>
+          ))}
+        </div>
+
+        <button
+          onPointerDown={() => setPressing(true)}
+          onPointerUp={() => { setPressing(false); onClose(); }}
+          onPointerLeave={() => setPressing(false)}
+          style={{
+            background: "#fff",
+            color: "#FF6B6B",
+            border: "none",
+            borderRadius: 20,
+            padding: "14px 40px",
+            fontSize: 18,
+            fontWeight: 900,
+            cursor: "pointer",
+            boxShadow: pressing ? "0 2px 0 rgba(0,0,0,0.15)" : "0 6px 0 rgba(0,0,0,0.15)",
+            transform: pressing ? "translateY(4px)" : "translateY(0)",
+            transition: "all 0.1s",
+            touchAction: "manipulation",
+          }}
+        >
+          YAY! 🎉
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ─── MAIN APP ──────────────────────────────────────────────────────────── */
+function App() {
+  const [completed, setCompleted] = useState(() => {
+    try {
+      const saved = localStorage.getItem("superday_completed");
+      const savedDate = localStorage.getItem("superday_date");
+      const today = new Date().toDateString();
+      if (saved && savedDate === today) return new Set(JSON.parse(saved));
+    } catch(e) {}
+    return new Set();
+  });
+  const [showBadge, setShowBadge] = useState(false);
+  const prevCount = useRef(completed.size);
+
+  const progress = (completed.size / TASKS.length) * 100;
+
+  const complete = useCallback((id) => {
+    setCompleted(prev => {
+      const next = new Set([...prev, id]);
+      try {
+        localStorage.setItem("superday_completed", JSON.stringify([...next]));
+        localStorage.setItem("superday_date", new Date().toDateString());
+      } catch(e) {}
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (completed.size === TASKS.length && prevCount.current < TASKS.length) {
+      setTimeout(() => setShowBadge(true), 700);
+    }
+    prevCount.current = completed.size;
+  }, [completed.size]);
+
+  const energyColor = progress < 38 ? "#FF6B6B" : progress < 72 ? "#FFB347" : "#A8E063";
+  const headerEmoji = progress === 100 ? "🏆" : progress >= 62 ? "😄" : progress >= 25 ? "😊" : "🥱";
+
+  return (
+    <div style={{ maxWidth: 480, margin: "0 auto", minHeight: "100vh" }}>
+
+      {/* ── STICKY HEADER ── */}
+      <div style={{
+        position: "sticky", top: 0, zIndex: 50,
+        background: "rgba(255,249,240,0.96)",
+        backdropFilter: "blur(10px)",
+        WebkitBackdropFilter: "blur(10px)",
+        padding: "14px 18px 13px",
+        borderBottom: "3px solid #FFE0B2",
+      }}>
+        {/* Title row */}
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:11 }}>
+          <div>
+            <div style={{ fontSize:21, fontWeight:900, color:"#FF6B6B", lineHeight:1 }}>
+              My Super Day! 🚀
+            </div>
+            <div style={{ fontSize:12.5, color:"#aaa", fontWeight:700, marginTop:2 }}>
+              {completed.size} of {TASKS.length} tasks done · Keep going!
+            </div>
+          </div>
+          <div style={{ fontSize:42, animation:"float 3s ease-in-out infinite" }}>
+            {headerEmoji}
+          </div>
+        </div>
+
+        {/* Energy bar label */}
+        <div style={{ display:"flex", justifyContent:"space-between", marginBottom:5 }}>
+          <span style={{ fontSize:11.5, fontWeight:800, color:"#999", letterSpacing:0.5 }}>⚡ ENERGY BAR</span>
+          <span style={{ fontSize:12, fontWeight:900, color:energyColor }}>{Math.round(progress)}%</span>
+        </div>
+
+        {/* Bar track */}
+        <div style={{
+          height: 20, background:"#FFE0B2", borderRadius:50,
+          overflow:"hidden", border:"3px solid #FFB347",
+          boxShadow:"inset 0 2px 5px rgba(0,0,0,0.08)",
+        }}>
+          <div style={{
+            height:"100%",
+            width: `${progress}%`,
+            borderRadius: 50,
+            background: `linear-gradient(90deg, ${energyColor} 0%, #ffffffcc 50%, ${energyColor} 100%)`,
+            backgroundSize: "200% auto",
+            animation: progress > 0 ? "barShine 2.2s linear infinite" : "none",
+            transition: "width 0.65s cubic-bezier(0.34,1.46,0.64,1)",
+            boxShadow: `0 0 12px ${energyColor}99`,
+          }} />
+        </div>
+      </div>
+
+      {/* ── STAR ROW ── */}
+      <div style={{ padding:"16px 18px 4px", display:"flex", gap:6, justifyContent:"center", flexWrap:"wrap" }}>
+        {TASKS.map((t) => (
+          <div key={t.id} style={{
+            width: 30, height: 30, borderRadius: "50%",
+            background: completed.has(t.id) ? t.color : "#FFE0B2",
+            border: `2.5px solid ${completed.has(t.id) ? t.color : "#FFB34755"}`,
+            display: "flex", alignItems:"center", justifyContent:"center",
+            fontSize: 14,
+            transition: "all 0.35s ease",
+            boxShadow: completed.has(t.id) ? `0 3px 10px ${t.glow}66` : "none",
+            animation: completed.has(t.id) ? "starPop 0.4s cubic-bezier(0.34,1.56,0.64,1)" : "none",
+          }}>
+            {completed.has(t.id) ? "⭐" : <span style={{color:"#FFB347", fontSize:10, fontWeight:900}}>○</span>}
+          </div>
+        ))}
+      </div>
+
+      {/* ── TASK LIST ── */}
+      <div style={{ padding:"12px 18px 48px" }}>
+        {TASKS.map((task, index) => (
+          <TaskCard
+            key={task.id}
+            task={task}
+            completed={completed.has(task.id)}
+            onComplete={complete}
+            index={index}
+          />
+        ))}
+
+        {/* Footer */}
+        <div style={{ textAlign:"center", marginTop:10, fontSize:13, color:"#ccc", fontWeight:700 }}>
+          🌙 Sweet dreams after a great day!
+        </div>
+
+        {/* Reset (small, subtle) */}
+        <div style={{ textAlign:"center", marginTop:14 }}>
+          <button
+            onClick={() => {
+              setCompleted(new Set());
+              localStorage.removeItem("superday_completed");
+              localStorage.removeItem("superday_date");
+            }}
+            style={{
+              background:"none", border:"2px solid #FFB34766",
+              borderRadius:50, padding:"5px 16px",
+              fontSize:11, fontWeight:800, color:"#FFB347",
+              cursor:"pointer", touchAction:"manipulation",
+            }}
+          >
+            🔄 Reset for new day
+          </button>
+        </div>
+      </div>
+
+      {showBadge && <BadgeModal onClose={() => setShowBadge(false)} />}
+    </div>
+  );
+}
+
+/* ─── MOUNT ─────────────────────────────────────────────────────────────── */
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
